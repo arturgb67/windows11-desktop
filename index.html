@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Windows 11 — Desktop</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#000;overflow:hidden;user-select:none;}
+  :root{
+    --accent:#0078d4;
+    --accent-hover:#106ebe;
+    --taskbar-bg:rgba(32,32,32,0.85);
+    --glass:rgba(255,255,255,0.08);
+    --glass-border:rgba(255,255,255,0.12);
+    --text:#fff;
+    --text-muted:rgba(255,255,255,0.6);
+    --win-radius:8px;
+    --shadow:0 8px 32px rgba(0,0,0,0.5);
+  }
+
+  /* ── WALLPAPER ── */
+  #wallpaper{
+    position:fixed;inset:0;
+    background:radial-gradient(ellipse at 30% 60%, #1e3a5f 0%, #0d1b2a 40%, #0a0a1a 100%);
+    overflow:hidden;
+  }
+  #wallpaper::before{
+    content:'';position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 80%, rgba(0,120,212,0.3) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 60% at 80% 20%, rgba(100,180,255,0.15) 0%, transparent 50%);
+  }
+  .wp-bloom{position:absolute;border-radius:50%;filter:blur(80px);}
+  .wp-bloom:nth-child(1){width:600px;height:600px;background:rgba(0,120,212,0.25);top:-100px;left:-100px;}
+  .wp-bloom:nth-child(2){width:800px;height:400px;background:rgba(40,160,255,0.15);bottom:-50px;right:-100px;}
+  .wp-bloom:nth-child(3){width:400px;height:400px;background:rgba(100,80,200,0.2);top:30%;left:40%;}
+
+  /* ── DESKTOP ICONS ── */
+  #desktop{position:fixed;inset:0 0 48px 0;padding:16px;}
+  .desk-icon{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    width:72px;padding:6px 4px;cursor:pointer;border-radius:6px;
+    transition:background .15s;float:left;margin:4px;
+  }
+  .desk-icon:hover{background:rgba(255,255,255,0.1);}
+  .desk-icon.selected{background:rgba(0,120,212,0.4);}
+  .desk-icon img,.desk-icon .ico{width:40px;height:40px;}
+  .desk-icon span{font-size:11px;color:#fff;text-align:center;line-height:1.3;text-shadow:0 1px 3px rgba(0,0,0,0.8);word-break:break-word;}
+
+  /* ── TASKBAR ── */
+  #taskbar{
+    position:fixed;bottom:0;left:0;right:0;height:48px;
+    background:var(--taskbar-bg);backdrop-filter:blur(20px);
+    border-top:1px solid var(--glass-border);
+    display:flex;align-items:center;justify-content:center;
+    z-index:100;
+  }
+  #taskbar-center{display:flex;align-items:center;gap:4px;}
+  #taskbar-right{
+    position:absolute;right:12px;top:0;bottom:0;
+    display:flex;align-items:center;gap:6px;
+  }
+  .tb-btn{
+    width:40px;height:40px;border-radius:6px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s;position:relative;
+  }
+  .tb-btn:hover{background:rgba(255,255,255,0.12);}
+  .tb-btn.active{background:rgba(255,255,255,0.18);}
+  .tb-btn::after{
+    content:'';position:absolute;bottom:2px;left:50%;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:0;
+    transition:opacity .15s;
+  }
+  .tb-btn.running::after{opacity:1;}
+  .tb-btn svg{width:22px;height:22px;}
+
+  #start-btn{
+    width:40px;height:40px;border-radius:6px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s;
+  }
+  #start-btn:hover{background:rgba(255,255,255,0.12);}
+  #start-btn.open{background:rgba(255,255,255,0.18);}
+
+  /* ── CLOCK ── */
+  #clock-area{
+    display:flex;flex-direction:column;align-items:flex-end;justify-content:center;
+    cursor:pointer;padding:0 6px;border-radius:6px;height:44px;
+    transition:background .15s;color:#fff;
+  }
+  #clock-area:hover{background:rgba(255,255,255,0.1);}
+  #clock-time{font-size:12px;font-weight:400;}
+  #clock-date{font-size:11px;color:var(--text-muted);}
+
+  /* ── SYSTEM TRAY ── */
+  #sys-tray{display:flex;align-items:center;gap:2px;padding:0 4px;border-radius:6px;cursor:pointer;height:44px;}
+  #sys-tray:hover{background:rgba(255,255,255,0.1);}
+  #sys-tray svg{width:16px;height:16px;fill:#fff;}
+
+  /* ── START MENU ── */
+  #start-menu{
+    position:fixed;bottom:58px;left:50%;transform:translateX(-50%);
+    width:640px;height:540px;
+    background:rgba(32,32,32,0.92);backdrop-filter:blur(40px);
+    border:1px solid var(--glass-border);border-radius:12px;
+    box-shadow:var(--shadow);
+    display:none;flex-direction:column;z-index:200;
+    overflow:hidden;
+  }
+  #start-menu.open{display:flex;animation:popUp .2s ease-out;}
+  @keyframes popUp{from{opacity:0;transform:translateX(-50%) translateY(12px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+
+  #sm-search{
+    padding:20px 24px 16px;
+  }
+  #sm-search input{
+    width:100%;height:36px;
+    background:rgba(255,255,255,0.1);border:1px solid var(--glass-border);
+    border-radius:6px;color:#fff;padding:0 14px;font-size:13px;
+    outline:none;font-family:inherit;
+  }
+  #sm-search input:focus{border-color:var(--accent);background:rgba(255,255,255,0.15);}
+  #sm-search input::placeholder{color:var(--text-muted);}
+
+  #sm-pinned{padding:0 24px;}
+  #sm-pinned h4{font-size:13px;font-weight:600;color:#fff;margin-bottom:12px;}
+  #sm-apps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;}
+  .sm-app{
+    display:flex;flex-direction:column;align-items:center;gap:5px;
+    padding:8px 4px;border-radius:6px;cursor:pointer;transition:background .15s;
+  }
+  .sm-app:hover{background:rgba(255,255,255,0.1);}
+  .sm-app .app-ico{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .sm-app span{font-size:11px;color:#fff;text-align:center;}
+
+  #sm-divider{height:1px;background:var(--glass-border);margin:16px 24px;}
+
+  #sm-recommended{padding:0 24px;}
+  #sm-recommended h4{font-size:13px;font-weight:600;color:#fff;margin-bottom:12px;}
+  #sm-rec-list{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+  .sm-rec-item{
+    display:flex;align-items:center;gap:10px;
+    padding:8px;border-radius:6px;cursor:pointer;transition:background .15s;
+  }
+  .sm-rec-item:hover{background:rgba(255,255,255,0.1);}
+  .sm-rec-item .rec-ico{width:28px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;}
+  .sm-rec-item .rec-info{overflow:hidden;}
+  .sm-rec-item .rec-info p{font-size:12px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sm-rec-item .rec-info span{font-size:11px;color:var(--text-muted);}
+
+  #sm-footer{
+    margin-top:auto;padding:12px 24px;
+    background:rgba(0,0,0,0.2);border-top:1px solid var(--glass-border);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  #sm-user{display:flex;align-items:center;gap:10px;cursor:pointer;padding:4px 8px;border-radius:6px;transition:background .15s;}
+  #sm-user:hover{background:rgba(255,255,255,0.1);}
+  #user-avatar{width:32px;height:32px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;}
+  #sm-user span{font-size:13px;color:#fff;}
+  #sm-power{
+    width:32px;height:32px;border-radius:6px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .15s;
+  }
+  #sm-power:hover{background:rgba(255,255,255,0.1);}
+
+  /* ── WINDOWS ── */
+  .win{
+    position:fixed;background:rgba(28,28,28,0.95);backdrop-filter:blur(30px);
+    border:1px solid var(--glass-border);border-radius:var(--win-radius);
+    box-shadow:var(--shadow);display:flex;flex-direction:column;
+    z-index:50;min-width:300px;min-height:200px;
+    transition:box-shadow .1s;
+    overflow:hidden;
+  }
+  .win:focus-within,.win.focused{
+    border-color:rgba(255,255,255,0.2);
+    box-shadow:0 12px 40px rgba(0,0,0,0.7);
+    z-index:60;
+  }
+  .win-titlebar{
+    display:flex;align-items:center;height:36px;
+    padding:0 12px;gap:8px;cursor:move;flex-shrink:0;
+    border-bottom:1px solid var(--glass-border);
+  }
+  .win-icon{width:16px;height:16px;font-size:14px;}
+  .win-title{flex:1;font-size:12px;color:#fff;font-weight:400;}
+  .win-controls{display:flex;gap:0;margin-left:auto;}
+  .win-btn{
+    width:46px;height:32px;border:none;background:transparent;
+    color:rgba(255,255,255,0.8);cursor:pointer;font-size:12px;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .1s;border-radius:0;
+  }
+  .win-btn:hover{background:rgba(255,255,255,0.1);}
+  .win-btn.close:hover{background:#c42b1c;color:#fff;}
+  .win-content{flex:1;overflow:hidden;display:flex;flex-direction:column;}
+
+  /* ── NOTIFICATION CENTER ── */
+  #notif-panel{
+    position:fixed;right:0;top:0;bottom:48px;width:380px;
+    background:rgba(28,28,28,0.92);backdrop-filter:blur(30px);
+    border-left:1px solid var(--glass-border);
+    z-index:150;display:none;flex-direction:column;
+    padding:16px;gap:12px;overflow-y:auto;
+  }
+  #notif-panel.open{display:flex;animation:slideIn .2s ease-out;}
+  @keyframes slideIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+  .notif-card{
+    background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);
+    border-radius:8px;padding:12px;
+  }
+  .notif-card .notif-app{font-size:11px;color:var(--text-muted);margin-bottom:4px;}
+  .notif-card .notif-title{font-size:13px;color:#fff;font-weight:500;}
+  .notif-card .notif-body{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  #quick-settings{
+    display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;
+    background:rgba(255,255,255,0.04);padding:12px;border-radius:8px;
+  }
+  .qs-tile{
+    background:rgba(255,255,255,0.08);border-radius:6px;padding:10px 8px;
+    cursor:pointer;transition:background .15s;text-align:center;
+  }
+  .qs-tile:hover{background:rgba(255,255,255,0.14);}
+  .qs-tile.on{background:var(--accent);}
+  .qs-tile svg{width:18px;height:18px;display:block;margin:0 auto 4px;}
+  .qs-tile span{font-size:11px;color:#fff;}
+  .qs-slider{display:flex;align-items:center;gap:8px;padding:8px 0;}
+  .qs-slider input[type=range]{flex:1;accent-color:var(--accent);}
+  .qs-slider svg{width:16px;height:16px;flex-shrink:0;}
+
+  /* ── FILE EXPLORER ── */
+  #explorer .win-content{flex-direction:row;}
+  #explorer-sidebar{
+    width:200px;border-right:1px solid var(--glass-border);
+    padding:8px 0;flex-shrink:0;overflow-y:auto;
+  }
+  .exp-group{font-size:11px;color:var(--text-muted);padding:8px 16px 4px;text-transform:uppercase;letter-spacing:.5px;}
+  .exp-item{
+    display:flex;align-items:center;gap:8px;padding:5px 16px;
+    cursor:pointer;font-size:13px;color:#fff;transition:background .1s;
+  }
+  .exp-item:hover{background:rgba(255,255,255,0.08);}
+  .exp-item.selected{background:rgba(0,120,212,0.3);}
+  .exp-item .exp-ico{font-size:16px;width:18px;text-align:center;}
+  #explorer-main{flex:1;padding:12px;overflow:auto;}
+  .exp-toolbar{
+    display:flex;align-items:center;gap:4px;margin-bottom:12px;
+  }
+  .exp-tb-btn{
+    padding:4px 10px;border:1px solid var(--glass-border);
+    background:transparent;color:#fff;border-radius:4px;
+    font-size:12px;cursor:pointer;font-family:inherit;
+    display:flex;align-items:center;gap:4px;transition:background .1s;
+  }
+  .exp-tb-btn:hover{background:rgba(255,255,255,0.1);}
+  .exp-address{
+    flex:1;height:28px;background:rgba(255,255,255,0.08);
+    border:1px solid var(--glass-border);border-radius:4px;
+    color:#fff;padding:0 10px;font-size:12px;font-family:inherit;outline:none;
+  }
+  .exp-address:focus{border-color:var(--accent);}
+  .files-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;}
+  .file-item{
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:8px 4px;border-radius:6px;cursor:pointer;transition:background .1s;
+  }
+  .file-item:hover{background:rgba(255,255,255,0.08);}
+  .file-item.selected{background:rgba(0,120,212,0.35);}
+  .file-item .f-ico{font-size:32px;line-height:1;}
+  .file-item span{font-size:11px;color:#fff;text-align:center;word-break:break-word;}
+
+  /* ── SETTINGS ── */
+  #settings .win-content{flex-direction:row;}
+  #settings-sidebar{width:220px;border-right:1px solid var(--glass-border);padding:16px 8px;overflow-y:auto;flex-shrink:0;}
+  #settings-sidebar .set-user{display:flex;align-items:center;gap:10px;padding:12px;border-radius:8px;cursor:pointer;margin-bottom:8px;transition:background .1s;}
+  #settings-sidebar .set-user:hover{background:rgba(255,255,255,0.08);}
+  .set-avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex-shrink:0;}
+  .set-user-info p{font-size:13px;color:#fff;font-weight:500;}
+  .set-user-info span{font-size:11px;color:var(--text-muted);}
+  .set-nav-item{
+    display:flex;align-items:center;gap:10px;padding:8px 12px;
+    border-radius:6px;cursor:pointer;font-size:13px;color:#fff;
+    transition:background .1s;margin:1px 0;
+  }
+  .set-nav-item:hover{background:rgba(255,255,255,0.08);}
+  .set-nav-item.active{background:rgba(0,120,212,0.3);}
+  .set-nav-item .set-ico{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+  #settings-main{flex:1;padding:24px;overflow-y:auto;}
+  .set-page-title{font-size:22px;color:#fff;font-weight:300;margin-bottom:20px;}
+  .set-card{background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);border-radius:8px;overflow:hidden;margin-bottom:8px;}
+  .set-row{
+    display:flex;align-items:center;padding:14px 16px;
+    border-bottom:1px solid var(--glass-border);
+  }
+  .set-row:last-child{border-bottom:none;}
+  .set-row-info{flex:1;}
+  .set-row-info p{font-size:13px;color:#fff;}
+  .set-row-info span{font-size:12px;color:var(--text-muted);}
+  .toggle{
+    width:44px;height:24px;background:rgba(255,255,255,0.2);
+    border-radius:12px;cursor:pointer;position:relative;
+    transition:background .2s;flex-shrink:0;
+  }
+  .toggle.on{background:var(--accent);}
+  .toggle::after{
+    content:'';position:absolute;top:2px;left:2px;
+    width:20px;height:20px;border-radius:50%;background:#fff;
+    transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,0.3);
+  }
+  .toggle.on::after{transform:translateX(20px);}
+
+  /* ── BROWSER ── */
+  #browser .win-content{flex-direction:column;}
+  #browser-bar{
+    display:flex;align-items:center;gap:6px;
+    padding:6px 12px;border-bottom:1px solid var(--glass-border);
+    background:rgba(0,0,0,0.2);
+  }
+  .br-nav-btn{
+    width:28px;height:28px;border-radius:4px;border:none;
+    background:transparent;color:#fff;cursor:pointer;font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    transition:background .1s;
+  }
+  .br-nav-btn:hover{background:rgba(255,255,255,0.1);}
+  #br-url{
+    flex:1;height:28px;background:rgba(255,255,255,0.08);
+    border:1px solid var(--glass-border);border-radius:14px;
+    color:#fff;padding:0 14px;font-size:12px;font-family:inherit;outline:none;
+  }
+  #br-url:focus{border-color:var(--accent);}
+  #browser-content{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;padding:20px;background:rgba(20,20,20,0.5);}
+  .br-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;max-width:500px;}
+  .br-tile{
+    display:flex;flex-direction:column;align-items:center;gap:6px;
+    padding:12px 8px;border-radius:8px;cursor:pointer;
+    background:rgba(255,255,255,0.06);border:1px solid var(--glass-border);
+    transition:background .15s;
+  }
+  .br-tile:hover{background:rgba(255,255,255,0.12);}
+  .br-tile .site-ico{font-size:24px;line-height:1;}
+  .br-tile span{font-size:11px;color:var(--text-muted);}
+  #br-search{
+    width:460px;height:40px;background:rgba(255,255,255,0.08);
+    border:1px solid var(--glass-border);border-radius:20px;
+    color:#fff;padding:0 20px;font-size:14px;font-family:inherit;outline:none;
+    text-align:center;
+  }
+  #br-search:focus{border-color:var(--accent);background:rgba(255,255,255,0.12);}
+  #br-search::placeholder{color:var(--text-muted);}
+
+  /* ── CALENDAR ── */
+  #cal-panel{
+    position:fixed;right:100px;bottom:58px;width:320px;
+    background:rgba(28,28,28,0.95);backdrop-filter:blur(30px);
+    border:1px solid var(--glass-border);border-radius:12px;
+    box-shadow:var(--shadow);z-index:180;display:none;overflow:hidden;
+  }
+  #cal-panel.open{display:block;animation:popUp .2s ease-out;}
+  #cal-top{padding:16px;border-bottom:1px solid var(--glass-border);}
+  #cal-big-time{font-size:36px;color:#fff;font-weight:200;}
+  #cal-big-date{font-size:14px;color:var(--text-muted);}
+  #calendar{padding:12px;}
+  .cal-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .cal-nav span{font-size:13px;color:#fff;font-weight:500;}
+  .cal-nav button{background:transparent;border:none;color:#fff;cursor:pointer;font-size:16px;width:28px;height:28px;border-radius:4px;transition:background .1s;}
+  .cal-nav button:hover{background:rgba(255,255,255,0.1);}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px;}
+  .cal-day-name{font-size:11px;color:var(--text-muted);padding:4px 0;}
+  .cal-day{
+    font-size:12px;color:#fff;padding:5px 2px;border-radius:4px;
+    cursor:pointer;transition:background .1s;
+  }
+  .cal-day:hover{background:rgba(255,255,255,0.1);}
+  .cal-day.today{background:var(--accent);border-radius:50%;width:26px;height:26px;margin:auto;display:flex;align-items:center;justify-content:center;}
+  .cal-day.other-month{color:var(--text-muted);}
+
+  /* ── CONTEXT MENU ── */
+  #ctx-menu{
+    position:fixed;background:rgba(40,40,40,0.95);backdrop-filter:blur(20px);
+    border:1px solid var(--glass-border);border-radius:8px;
+    padding:4px;min-width:200px;z-index:300;display:none;
+    box-shadow:0 4px 20px rgba(0,0,0,0.6);
+  }
+  #ctx-menu.open{display:block;}
+  .ctx-item{
+    display:flex;align-items:center;gap:10px;
+    padding:7px 12px;border-radius:4px;cursor:pointer;
+    font-size:13px;color:#fff;transition:background .1s;
+  }
+  .ctx-item:hover{background:rgba(255,255,255,0.1);}
+  .ctx-item .ctx-ico{font-size:15px;width:18px;text-align:center;}
+  .ctx-sep{height:1px;background:var(--glass-border);margin:4px 0;}
+
+  /* ── WIDGET PANEL ── */
+  #widget-panel{
+    position:fixed;left:0;top:0;bottom:48px;width:360px;
+    background:rgba(24,24,24,0.95);backdrop-filter:blur(30px);
+    border-right:1px solid var(--glass-border);z-index:150;
+    display:none;flex-direction:column;padding:16px;gap:12px;overflow-y:auto;
+  }
+  #widget-panel.open{display:flex;animation:slideInLeft .2s ease-out;}
+  @keyframes slideInLeft{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+  .widget-card{
+    background:rgba(255,255,255,0.07);border:1px solid var(--glass-border);
+    border-radius:12px;padding:16px;
+  }
+  .widget-card h3{font-size:13px;color:var(--text-muted);margin-bottom:8px;font-weight:400;}
+  .weather-big{display:flex;align-items:center;justify-content:space-between;}
+  .weather-temp{font-size:48px;color:#fff;font-weight:200;}
+  .weather-ico{font-size:48px;}
+  .weather-info p{font-size:14px;color:#fff;}
+  .weather-info span{font-size:12px;color:var(--text-muted);}
+  .news-item{padding:8px 0;border-bottom:1px solid var(--glass-border);}
+  .news-item:last-child{border-bottom:none;}
+  .news-item p{font-size:13px;color:#fff;line-height:1.4;}
+  .news-item span{font-size:11px;color:var(--text-muted);}
+
+  /* ── MISC ── */
+  .no-select{user-select:none;}
+  ::-webkit-scrollbar{width:4px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.2);border-radius:2px;}
+  #overlay{position:fixed;inset:0 0 48px 0;z-index:90;display:none;}
+  #overlay.active{display:block;}
+
+  /* ── RESIZE HANDLE ── */
+  .resize-handle{
+    position:absolute;bottom:0;right:0;width:12px;height:12px;cursor:se-resize;
+    border-bottom:2px solid rgba(255,255,255,0.15);
+    border-right:2px solid rgba(255,255,255,0.15);
+    border-radius:0 0 var(--win-radius) 0;
+  }
+</style>
+</head>
+<body>
+
+<!-- Wallpaper -->
+<div id="wallpaper">
+  <div class="wp-bloom"></div>
+  <div class="wp-bloom"></div>
+  <div class="wp-bloom"></div>
+</div>
+
+<!-- Desktop Icons -->
+<div id="desktop">
+  <div class="desk-icon" ondblclick="openWindow('explorer')" onclick="selectIcon(this)">
+    <span style="font-size:40px;">📁</span>
+    <span>File Explorer</span>
+  </div>
+  <div class="desk-icon" ondblclick="openWindow('browser')" onclick="selectIcon(this)">
+    <span style="font-size:40px;">🌐</span>
+    <span>Microsoft Edge</span>
+  </div>
+  <div class="desk-icon" ondblclick="openWindow('settings')" onclick="selectIcon(this)">
+    <span style="font-size:40px;">⚙️</span>
+    <span>Settings</span>
+  </div>
+  <div class="desk-icon" onclick="selectIcon(this)">
+    <span style="font-size:40px;">🗑️</span>
+    <span>Recycle Bin</span>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div id="ctx-menu">
+  <div class="ctx-item"><span class="ctx-ico">👁️</span>View</div>
+  <div class="ctx-item"><span class="ctx-ico">🔃</span>Sort by</div>
+  <div class="ctx-item"><span class="ctx-ico">🔄</span>Refresh</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item"><span class="ctx-ico">📋</span>Paste</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="openWindow('settings')"><span class="ctx-ico">⚙️</span>Display settings</div>
+  <div class="ctx-item"><span class="ctx-ico">🎨</span>Personalize</div>
+  <div class="ctx-item"><span class="ctx-ico">🖥️</span>Show more options</div>
+</div>
+
+<!-- Overlay to close menus -->
+<div id="overlay" onclick="closeAll()"></div>
+
+<!-- ══ START MENU ══ -->
+<div id="start-menu">
+  <div id="sm-search">
+    <input type="text" placeholder="🔍  Search for apps, settings, and documents">
+  </div>
+  <div id="sm-pinned">
+    <h4>Pinned</h4>
+    <div id="sm-apps">
+      <div class="sm-app" ondblclick="openWindow('explorer')">
+        <div class="app-ico" style="background:#f9a825;">📁</div>
+        <span>File Explorer</span>
+      </div>
+      <div class="sm-app" ondblclick="openWindow('browser')">
+        <div class="app-ico" style="background:#0078d4;">🌐</div>
+        <span>Edge</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#00b4d8;">📧</div>
+        <span>Mail</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#107c10;">📅</div>
+        <span>Calendar</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#2b88d8;">📸</div>
+        <span>Photos</span>
+      </div>
+      <div class="sm-app" ondblclick="openWindow('settings')">
+        <div class="app-ico" style="background:#666;">⚙️</div>
+        <span>Settings</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#742774;">📝</div>
+        <span>Notepad</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#0078d4;">🎵</div>
+        <span>Spotify</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#217346;">📊</div>
+        <span>Excel</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#2b579a;">📄</div>
+        <span>Word</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#d83b01;">📑</div>
+        <span>PowerPoint</span>
+      </div>
+      <div class="sm-app">
+        <div class="app-ico" style="background:#5c2d91;">🏪</div>
+        <span>Store</span>
+      </div>
+    </div>
+  </div>
+  <div id="sm-divider"></div>
+  <div id="sm-recommended">
+    <h4>Recommended</h4>
+    <div id="sm-rec-list">
+      <div class="sm-rec-item">
+        <div class="rec-ico">📄</div>
+        <div class="rec-info"><p>Report_Q4.docx</p><span>2 hours ago</span></div>
+      </div>
+      <div class="sm-rec-item">
+        <div class="rec-ico">🖼️</div>
+        <div class="rec-info"><p>Wallpaper.png</p><span>Yesterday</span></div>
+      </div>
+      <div class="sm-rec-item">
+        <div class="rec-ico">📊</div>
+        <div class="rec-info"><p>Budget_2025.xlsx</p><span>Yesterday</span></div>
+      </div>
+      <div class="sm-rec-item">
+        <div class="rec-ico">🎵</div>
+        <div class="rec-info"><p>playlist.mp3</p><span>3 days ago</span></div>
+      </div>
+    </div>
+  </div>
+  <div id="sm-footer">
+    <div id="sm-user">
+      <div id="user-avatar">👤</div>
+      <span>Windows User</span>
+    </div>
+    <div id="sm-power" title="Power" onclick="alert('Shutting down...')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.5" width="18" height="18">
+        <path d="M12 3v9M5.6 6.4A9 9 0 1 0 18.4 6.4"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FILE EXPLORER WINDOW ══ -->
+<div class="win" id="explorer" style="left:60px;top:60px;width:700px;height:480px;display:none;">
+  <div class="win-titlebar" onmousedown="startDrag(event,'explorer')">
+    <span class="win-icon">📁</span>
+    <span class="win-title">File Explorer</span>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeWin('explorer')">─</button>
+      <button class="win-btn" onclick="maximizeWin('explorer')">⬜</button>
+      <button class="win-btn close" onclick="closeWindow('explorer')">✕</button>
+    </div>
+  </div>
+  <div class="win-content" id="explorer" style="display:flex;flex-direction:row;">
+    <div id="explorer-sidebar">
+      <div class="exp-group">Quick access</div>
+      <div class="exp-item selected" onclick="loadFiles('home',this)"><span class="exp-ico">🏠</span>Home</div>
+      <div class="exp-item" onclick="loadFiles('desktop',this)"><span class="exp-ico">🖥️</span>Desktop</div>
+      <div class="exp-item" onclick="loadFiles('downloads',this)"><span class="exp-ico">⬇️</span>Downloads</div>
+      <div class="exp-item" onclick="loadFiles('documents',this)"><span class="exp-ico">📄</span>Documents</div>
+      <div class="exp-item" onclick="loadFiles('pictures',this)"><span class="exp-ico">🖼️</span>Pictures</div>
+      <div class="exp-item" onclick="loadFiles('music',this)"><span class="exp-ico">🎵</span>Music</div>
+      <div class="exp-group">This PC</div>
+      <div class="exp-item" onclick="loadFiles('desktop',this)"><span class="exp-ico">💻</span>Windows (C:)</div>
+      <div class="exp-item" onclick="loadFiles('docs2',this)"><span class="exp-ico">💽</span>Data (D:)</div>
+      <div class="exp-group">Network</div>
+      <div class="exp-item"><span class="exp-ico">🌐</span>Network</div>
+    </div>
+    <div id="explorer-main">
+      <div class="exp-toolbar">
+        <button class="exp-tb-btn" title="Back">◀</button>
+        <button class="exp-tb-btn" title="Forward">▶</button>
+        <button class="exp-tb-btn" title="Up">⬆</button>
+        <input class="exp-address" id="exp-addr" value="Home" readonly>
+        <button class="exp-tb-btn">🔍</button>
+        <button class="exp-tb-btn">⊞</button>
+      </div>
+      <div class="files-grid" id="files-grid"></div>
+    </div>
+  </div>
+  <div class="resize-handle" onmousedown="startResize(event,'explorer')"></div>
+</div>
+
+<!-- ══ BROWSER WINDOW ══ -->
+<div class="win" id="browser" style="left:200px;top:40px;width:720px;height:520px;display:none;">
+  <div class="win-titlebar" onmousedown="startDrag(event,'browser')">
+    <span class="win-icon">🌐</span>
+    <span class="win-title">Microsoft Edge — New Tab</span>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeWin('browser')">─</button>
+      <button class="win-btn" onclick="maximizeWin('browser')">⬜</button>
+      <button class="win-btn close" onclick="closeWindow('browser')">✕</button>
+    </div>
+  </div>
+  <div class="win-content" style="flex-direction:column;">
+    <div id="browser-bar">
+      <button class="br-nav-btn">◀</button>
+      <button class="br-nav-btn">▶</button>
+      <button class="br-nav-btn">↻</button>
+      <button class="br-nav-btn">🏠</button>
+      <input id="br-url" value="edge://newtab" onkeydown="brNav(event)">
+      <button class="br-nav-btn">⭐</button>
+      <button class="br-nav-btn">⋯</button>
+    </div>
+    <div id="browser-content">
+      <div style="font-size:22px;color:#fff;font-weight:300;margin-bottom:4px;">Good afternoon</div>
+      <input id="br-search" type="text" placeholder="Search the web">
+      <div style="font-size:13px;color:var(--text-muted);margin-top:8px;">Favorites</div>
+      <div class="br-grid">
+        <div class="br-tile"><span class="site-ico">📰</span><span>News</span></div>
+        <div class="br-tile"><span class="site-ico">📧</span><span>Outlook</span></div>
+        <div class="br-tile"><span class="site-ico">🔵</span><span>Facebook</span></div>
+        <div class="br-tile"><span class="site-ico">🎬</span><span>YouTube</span></div>
+        <div class="br-tile"><span class="site-ico">📦</span><span>Amazon</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="resize-handle" onmousedown="startResize(event,'browser')"></div>
+</div>
+
+<!-- ══ SETTINGS WINDOW ══ -->
+<div class="win" id="settings" style="left:120px;top:50px;width:700px;height:520px;display:none;">
+  <div class="win-titlebar" onmousedown="startDrag(event,'settings')">
+    <span class="win-icon">⚙️</span>
+    <span class="win-title">Settings</span>
+    <div class="win-controls">
+      <button class="win-btn" onclick="minimizeWin('settings')">─</button>
+      <button class="win-btn" onclick="maximizeWin('settings')">⬜</button>
+      <button class="win-btn close" onclick="closeWindow('settings')">✕</button>
+    </div>
+  </div>
+  <div class="win-content" style="flex-direction:row;">
+    <div id="settings-sidebar">
+      <div class="set-user">
+        <div class="set-avatar">👤</div>
+        <div class="set-user-info">
+          <p>Windows User</p>
+          <span>Local Account</span>
+        </div>
+      </div>
+      <div class="set-nav-item active" onclick="setPage('system',this)"><span class="set-ico" style="background:#0078d4">🖥️</span>System</div>
+      <div class="set-nav-item" onclick="setPage('bluetooth',this)"><span class="set-ico" style="background:#2b88d8">📶</span>Bluetooth & devices</div>
+      <div class="set-nav-item" onclick="setPage('network',this)"><span class="set-ico" style="background:#00b4d8">🌐</span>Network & internet</div>
+      <div class="set-nav-item" onclick="setPage('personalization',this)"><span class="set-ico" style="background:#5c2d91">🎨</span>Personalisation</div>
+      <div class="set-nav-item" onclick="setPage('apps',this)"><span class="set-ico" style="background:#d83b01">📱</span>Apps</div>
+      <div class="set-nav-item" onclick="setPage('accounts',this)"><span class="set-ico" style="background:#742774">👤</span>Accounts</div>
+      <div class="set-nav-item" onclick="setPage('update',this)"><span class="set-ico" style="background:#107c10">🔄</span>Windows Update</div>
+    </div>
+    <div id="settings-main"></div>
+  </div>
+  <div class="resize-handle" onmousedown="startResize(event,'settings')"></div>
+</div>
+
+<!-- ══ NOTIFICATION PANEL ══ -->
+<div id="notif-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-size:16px;font-weight:500;color:#fff;">Notifications</span>
+    <span style="font-size:12px;color:var(--text-muted);cursor:pointer;" onclick="document.getElementById('notif-panel').className=''">Clear all</span>
+  </div>
+  <div id="quick-settings">
+    <div class="qs-tile on" id="qs-wifi" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <span>Wi-Fi</span>
+    </div>
+    <div class="qs-tile on" id="qs-bt" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M17.71 7.71L12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71-4.3-4.29 4.3-4.29zM13 5.83l1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></svg>
+      <span>Bluetooth</span>
+    </div>
+    <div class="qs-tile" id="qs-airplane" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 00-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+      <span>Airplane</span>
+    </div>
+    <div class="qs-tile on" id="qs-dark" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      <span>Dark mode</span>
+    </div>
+    <div class="qs-tile" id="qs-dnd" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <span>Do not disturb</span>
+    </div>
+    <div class="qs-tile" id="qs-snap" onclick="toggleQS(this)">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
+      <span>Snap</span>
+    </div>
+  </div>
+  <div class="qs-slider">
+    <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.7)" width="16" height="16"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18a6 6 0 110-12 6 6 0 010 12z"/></svg>
+    <input type="range" min="0" max="100" value="80">
+    <span style="font-size:12px;color:#fff;min-width:28px;text-align:right;" id="brt-val">80%</span>
+  </div>
+  <div class="qs-slider">
+    <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.7)" width="16" height="16"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+    <input type="range" min="0" max="100" value="60">
+    <span style="font-size:12px;color:#fff;min-width:28px;text-align:right;" id="vol-val">60%</span>
+  </div>
+  <div class="notif-card">
+    <div class="notif-app">Windows Security</div>
+    <div class="notif-title">Your device is protected</div>
+    <div class="notif-body">No action required.</div>
+  </div>
+  <div class="notif-card">
+    <div class="notif-app">Windows Update</div>
+    <div class="notif-title">Updates are ready to install</div>
+    <div class="notif-body">Restart your PC when ready.</div>
+  </div>
+  <div class="notif-card">
+    <div class="notif-app">Mail</div>
+    <div class="notif-title">New email from John</div>
+    <div class="notif-body">Hey, are you free for lunch tomorrow?</div>
+  </div>
+</div>
+
+<!-- ══ WIDGET PANEL ══ -->
+<div id="widget-panel">
+  <div style="font-size:18px;color:#fff;font-weight:300;">Widgets</div>
+  <div class="widget-card">
+    <h3>Weather — Baku</h3>
+    <div class="weather-big">
+      <div>
+        <div class="weather-temp">28°</div>
+        <div class="weather-info"><p>Partly Cloudy</p><span>H:31° L:22°</span></div>
+      </div>
+      <div class="weather-ico">⛅</div>
+    </div>
+  </div>
+  <div class="widget-card">
+    <h3>News</h3>
+    <div class="news-item"><p>Tech giants report record Q1 earnings amid AI boom</p><span>BBC News • 2h ago</span></div>
+    <div class="news-item"><p>New Windows 12 features unveiled at Build 2025</p><span>The Verge • 4h ago</span></div>
+    <div class="news-item"><p>Global markets rise on positive economic data</p><span>Reuters • 6h ago</span></div>
+  </div>
+  <div class="widget-card">
+    <h3>CPU & Memory</h3>
+    <div style="margin-bottom:8px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#fff;margin-bottom:4px;"><span>CPU</span><span id="cpu-val">23%</span></div>
+      <div style="background:rgba(255,255,255,0.1);border-radius:3px;height:6px;"><div id="cpu-bar" style="background:var(--accent);height:6px;border-radius:3px;width:23%;transition:width .5s;"></div></div>
+    </div>
+    <div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#fff;margin-bottom:4px;"><span>Memory</span><span id="mem-val">54%</span></div>
+      <div style="background:rgba(255,255,255,0.1);border-radius:3px;height:6px;"><div id="mem-bar" style="background:#7c4dff;height:6px;border-radius:3px;width:54%;transition:width .5s;"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CALENDAR FLYOUT ══ -->
+<div id="cal-panel">
+  <div id="cal-top">
+    <div id="cal-big-time"></div>
+    <div id="cal-big-date"></div>
+  </div>
+  <div id="calendar">
+    <div class="cal-nav">
+      <button onclick="calNav(-1)">‹</button>
+      <span id="cal-month-year"></span>
+      <button onclick="calNav(1)">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+  </div>
+</div>
+
+<!-- ══ TASKBAR ══ -->
+<div id="taskbar">
+  <div id="taskbar-center">
+    <!-- Search -->
+    <div class="tb-btn" title="Search" onclick="toggleStart()" style="width:220px;justify-content:flex-start;gap:8px;border-radius:22px;border:1px solid var(--glass-border);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" width="18" height="18"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <span style="font-size:13px;color:var(--text-muted);">Search</span>
+    </div>
+
+    <!-- Task View -->
+    <div class="tb-btn" title="Task View" id="tb-widget" onclick="toggleWidgets()">
+      <svg viewBox="0 0 24 24" fill="rgba(255,255,255,0.8)" width="22" height="22"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+    </div>
+
+    <!-- Start -->
+    <div id="start-btn" onclick="toggleStart()" title="Start">
+      <svg viewBox="0 0 88 88" width="18" height="18">
+        <path d="M0 0h42v42H0V0z" fill="#f25022"/>
+        <path d="M46 0h42v42H46V0z" fill="#7fba00"/>
+        <path d="M0 46h42v42H0V46z" fill="#00a4ef"/>
+        <path d="M46 46h42v42H46V46z" fill="#ffb900"/>
+      </svg>
+    </div>
+
+    <!-- Running apps -->
+    <div class="tb-btn running" id="tb-exp" title="File Explorer" onclick="toggleWindow('explorer')">
+      <span style="font-size:22px;">📁</span>
+    </div>
+    <div class="tb-btn running" id="tb-br" title="Microsoft Edge" onclick="toggleWindow('browser')">
+      <span style="font-size:22px;">🌐</span>
+    </div>
+    <div class="tb-btn running" id="tb-set" title="Settings" onclick="toggleWindow('settings')">
+      <span style="font-size:22px;">⚙️</span>
+    </div>
+  </div>
+
+  <div id="taskbar-right">
+    <!-- Tray icons -->
+    <div id="sys-tray" onclick="toggleNotif()">
+      <svg viewBox="0 0 24 24" fill="white" width="14" height="14"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.237 4.237 0 00-6 0zm-4-4l2 2a7.074 7.074 0 0110 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <svg viewBox="0 0 24 24" fill="white" width="14" height="14"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+      <svg viewBox="0 0 24 24" fill="white" width="14" height="14"><path d="M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69zM12 18a6 6 0 110-12 6 6 0 010 12z"/></svg>
+    </div>
+    <!-- Clock -->
+    <div id="clock-area" onclick="toggleCal()">
+      <div id="clock-time"></div>
+      <div id="clock-date"></div>
+    </div>
+    <!-- Show desktop -->
+    <div style="width:4px;height:44px;cursor:pointer;border-left:1px solid rgba(255,255,255,0.15);margin-left:4px;" title="Show desktop" onclick="showDesktop()"></div>
+  </div>
+</div>
+
+<script>
+// ── CLOCK ──
+function updateClock(){
+  const n=new Date();
+  const t=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const d=n.toLocaleDateString('en-US',{month:'numeric',day:'numeric',year:'numeric'});
+  document.getElementById('clock-time').textContent=t;
+  document.getElementById('clock-date').textContent=d;
+}
+updateClock();setInterval(updateClock,1000);
+
+// ── CALENDAR ──
+let calDate=new Date();
+function renderCal(){
+  const now=new Date();
+  document.getElementById('cal-big-time').textContent=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('cal-big-date').textContent=now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  const y=calDate.getFullYear(),m=calDate.getMonth();
+  document.getElementById('cal-month-year').textContent=new Date(y,m,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const g=document.getElementById('cal-grid');
+  g.innerHTML='';
+  ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(d=>{const el=document.createElement('div');el.className='cal-day-name';el.textContent=d;g.appendChild(el);});
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const prevDays=new Date(y,m,0).getDate();
+  for(let i=0;i<first;i++){const el=document.createElement('div');el.className='cal-day other-month';el.textContent=prevDays-first+1+i;g.appendChild(el);}
+  for(let d=1;d<=days;d++){
+    const el=document.createElement('div');
+    el.className='cal-day'+(d===now.getDate()&&m===now.getMonth()&&y===now.getFullYear()?' today':'');
+    el.textContent=d;g.appendChild(el);
+  }
+  const rem=(7-(first+days)%7)%7;
+  for(let i=1;i<=rem;i++){const el=document.createElement('div');el.className='cal-day other-month';el.textContent=i;g.appendChild(el);}
+}
+function calNav(dir){calDate=new Date(calDate.getFullYear(),calDate.getMonth()+dir,1);renderCal();}
+function toggleCal(){
+  const p=document.getElementById('cal-panel');
+  const open=p.classList.toggle('open');
+  renderCal();
+  if(open)closeOthers('cal');
+}
+
+// ── PANELS ──
+function toggleStart(){
+  const s=document.getElementById('start-menu');
+  const isOpen=s.classList.toggle('open');
+  document.getElementById('start-btn').classList.toggle('open',isOpen);
+  if(isOpen)closeOthers('start');
+}
+function toggleNotif(){
+  const p=document.getElementById('notif-panel');
+  const open=p.classList.toggle('open');
+  if(open)closeOthers('notif');
+}
+function toggleWidgets(){
+  const p=document.getElementById('widget-panel');
+  const open=p.classList.toggle('open');
+  if(open)closeOthers('widgets');
+}
+function closeOthers(keep){
+  if(keep!=='start'){document.getElementById('start-menu').classList.remove('open');document.getElementById('start-btn').classList.remove('open');}
+  if(keep!=='notif')document.getElementById('notif-panel').classList.remove('open');
+  if(keep!=='cal')document.getElementById('cal-panel').classList.remove('open');
+  if(keep!=='widgets')document.getElementById('widget-panel').classList.remove('open');
+}
+function closeAll(){
+  document.getElementById('start-menu').classList.remove('open');
+  document.getElementById('start-btn').classList.remove('open');
+  document.getElementById('notif-panel').classList.remove('open');
+  document.getElementById('cal-panel').classList.remove('open');
+  document.getElementById('widget-panel').classList.remove('open');
+  document.getElementById('ctx-menu').classList.remove('open');
+}
+
+// ── WINDOWS ──
+let zTop=60;
+function openWindow(id){
+  const w=document.getElementById(id);
+  w.style.display='flex';
+  bringToFront(id);
+  closeAll();
+}
+function closeWindow(id){document.getElementById(id).style.display='none';}
+function minimizeWin(id){document.getElementById(id).style.display='none';}
+let maxed={};
+function maximizeWin(id){
+  const w=document.getElementById(id);
+  if(maxed[id]){
+    Object.assign(w.style,maxed[id]);
+    delete maxed[id];
+  }else{
+    maxed[id]={left:w.style.left,top:w.style.top,width:w.style.width,height:w.style.height,borderRadius:w.style.borderRadius};
+    Object.assign(w.style,{left:'0',top:'0',width:'100vw',height:'calc(100vh - 48px)',borderRadius:'0'});
+  }
+}
+function toggleWindow(id){
+  const w=document.getElementById(id);
+  if(w.style.display==='none'||w.style.display===''){openWindow(id);}
+  else if(w===document.querySelector('.win.focused')){minimizeWin(id);}
+  else{bringToFront(id);}
+}
+function bringToFront(id){
+  document.querySelectorAll('.win').forEach(w=>w.classList.remove('focused'));
+  const w=document.getElementById(id);
+  w.classList.add('focused');
+  zTop++;
+  w.style.zIndex=zTop;
+}
+document.querySelectorAll('.win').forEach(w=>{
+  w.addEventListener('mousedown',()=>bringToFront(w.id));
+});
+
+// ── DRAG ──
+let drag={active:false,el:null,ox:0,oy:0,ex:0,ey:0};
+function startDrag(e,id){
+  if(e.target.classList.contains('win-btn'))return;
+  drag={active:true,el:document.getElementById(id),ox:e.clientX,oy:e.clientY,
+        ex:parseInt(document.getElementById(id).style.left)||0,
+        ey:parseInt(document.getElementById(id).style.top)||0};
+  bringToFront(id);
+}
+document.addEventListener('mousemove',e=>{
+  if(!drag.active)return;
+  drag.el.style.left=(drag.ex+e.clientX-drag.ox)+'px';
+  drag.el.style.top=(drag.ey+e.clientY-drag.oy)+'px';
+});
+document.addEventListener('mouseup',()=>{drag.active=false;});
+
+// ── RESIZE ──
+let resz={active:false,el:null,ox:0,oy:0,ow:0,oh:0};
+function startResize(e,id){
+  e.stopPropagation();
+  const el=document.getElementById(id);
+  resz={active:true,el,ox:e.clientX,oy:e.clientY,ow:el.offsetWidth,oh:el.offsetHeight};
+}
+document.addEventListener('mousemove',e=>{
+  if(!resz.active)return;
+  resz.el.style.width=Math.max(300,resz.ow+e.clientX-resz.ox)+'px';
+  resz.el.style.height=Math.max(200,resz.oh+e.clientY-resz.oy)+'px';
+});
+document.addEventListener('mouseup',()=>{resz.active=false;});
+
+// ── CONTEXT MENU ──
+document.getElementById('desktop').addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const m=document.getElementById('ctx-menu');
+  m.style.left=Math.min(e.clientX,window.innerWidth-220)+'px';
+  m.style.top=Math.min(e.clientY,window.innerHeight-280)+'px';
+  m.classList.add('open');
+});
+document.addEventListener('click',e=>{
+  const m=document.getElementById('ctx-menu');
+  if(!m.contains(e.target))m.classList.remove('open');
+});
+
+// ── DESKTOP ICON SELECT ──
+function selectIcon(el){
+  document.querySelectorAll('.desk-icon').forEach(i=>i.classList.remove('selected'));
+  el.classList.add('selected');
+}
+document.getElementById('wallpaper').addEventListener('click',()=>{
+  document.querySelectorAll('.desk-icon').forEach(i=>i.classList.remove('selected'));
+});
+
+// ── QS TOGGLES ──
+function toggleQS(el){el.classList.toggle('on');}
+
+// ── SLIDERS ──
+document.querySelector('#notif-panel input[type=range]:nth-of-type(1)').addEventListener('input',function(){
+  document.getElementById('brt-val').textContent=this.value+'%';
+});
+document.querySelector('#notif-panel input[type=range]:nth-of-type(2)').addEventListener('input',function(){
+  document.getElementById('vol-val').textContent=this.value+'%';
+});
+
+// ── FILE EXPLORER ──
+const fileData={
+  home:[
+    {ico:'⭐',name:'Quick access'},{ico:'📁',name:'Desktop'},{ico:'⬇️',name:'Downloads'},
+    {ico:'📄',name:'Documents'},{ico:'🖼️',name:'Pictures'},{ico:'🎵',name:'Music'},
+    {ico:'🎬',name:'Videos'},{ico:'💻',name:'Windows (C:)'},{ico:'💽',name:'Data (D:)'}
+  ],
+  desktop:[
+    {ico:'📁',name:'File Explorer'},{ico:'🌐',name:'Edge'},{ico:'⚙️',name:'Settings'},
+    {ico:'🗑️',name:'Recycle Bin'},{ico:'📄',name:'notes.txt'},{ico:'🖼️',name:'screenshot.png'}
+  ],
+  downloads:[
+    {ico:'📦',name:'setup.exe'},{ico:'🖼️',name:'photo.jpg'},{ico:'📄',name:'document.pdf'},
+    {ico:'🎵',name:'song.mp3'},{ico:'📊',name:'data.xlsx'}
+  ],
+  documents:[
+    {ico:'📄',name:'Report_Q4.docx'},{ico:'📊',name:'Budget_2025.xlsx'},{ico:'📑',name:'Presentation.pptx'},
+    {ico:'📝',name:'Notes.txt'},{ico:'📁',name:'Work'},{ico:'📁',name:'Personal'}
+  ],
+  pictures:[
+    {ico:'🖼️',name:'Wallpaper.png'},{ico:'🖼️',name:'Photo001.jpg'},{ico:'🖼️',name:'Photo002.jpg'},
+    {ico:'🖼️',name:'Screenshot.png'},{ico:'📁',name:'2024'},{ico:'📁',name:'2025'}
+  ],
+  music:[
+    {ico:'🎵',name:'Playlist.m3u'},{ico:'🎵',name:'Track01.mp3'},{ico:'🎵',name:'Track02.flac'},
+    {ico:'📁',name:'Albums'},{ico:'📁',name:'Artists'}
+  ],
+  docs2:[
+    {ico:'📁',name:'Backups'},{ico:'📁',name:'Projects'},{ico:'📁',name:'Software'},
+    {ico:'💾',name:'system.img'}
+  ]
+};
+function loadFiles(key,item){
+  document.querySelectorAll('.exp-item').forEach(i=>i.classList.remove('selected'));
+  if(item)item.classList.add('selected');
+  const files=fileData[key]||fileData.home;
+  const addr=key.charAt(0).toUpperCase()+key.slice(1);
+  document.getElementById('exp-addr').value=addr;
+  const grid=document.getElementById('files-grid');
+  grid.innerHTML=files.map(f=>`
+    <div class="file-item" onclick="this.classList.toggle('selected')">
+      <div class="f-ico">${f.ico}</div>
+      <span>${f.name}</span>
+    </div>
+  `).join('');
+}
+loadFiles('home');
+
+// ── SETTINGS PAGES ──
+const setPages={
+  system:`<div class="set-page-title">System</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Display</p><span>1920×1080 • 100% scale</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Sound</p><span>Speakers • 60%</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Notifications</p><span>On</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Focus</p><span>Off</span></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Power & sleep</p><span>Balanced</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Storage</p><span>C: 45.2 GB free of 256 GB</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Nearby sharing</p><span>On</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Multitasking</p><span>Snap windows • On</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`,
+  bluetooth:`<div class="set-page-title">Bluetooth & devices</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Bluetooth</p><span>On</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Add device</p><span>Pair a new device</span></div><span style="color:var(--accent);font-size:12px;">+ Add</span></div>
+    </div>
+    <div class="set-page-title" style="font-size:14px;margin-top:16px;">My devices</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>AirPods Pro</p><span>Connected • Audio</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Magic Keyboard</p><span>Connected • Keyboard</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`,
+  network:`<div class="set-page-title">Network & internet</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Wi-Fi</p><span>HomeNetwork_5G • Connected</span></div><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Ethernet</p><span>Not connected</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>VPN</p><span>Not connected</span></div><span style="color:var(--accent);font-size:12px;">+ Add</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Mobile hotspot</p><span>Off</span></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+      <div class="set-row"><div class="set-row-info"><p>Airplane mode</p><span>Off</span></div><div class="toggle" onclick="this.classList.toggle('on')"></div></div>
+    </div>`,
+  personalization:`<div class="set-page-title">Personalisation</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Background</p><span>Windows Spotlight</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Colours</p><span>Accent: Blue</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Themes</p><span>Windows (dark)</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Lock screen</p><span>Windows Spotlight</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Start</p><span>More pins</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Taskbar</p><span>Centred alignment</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`,
+  apps:`<div class="set-page-title">Apps</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Installed apps</p><span>Manage all installed apps</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Default apps</p><span>Browser, Email, Photos…</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Offline maps</p><span>No maps downloaded</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Optional features</p><span>Manage optional Windows features</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`,
+  accounts:`<div class="set-page-title">Accounts</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Windows User</p><span>Local Account • Administrator</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Sign-in options</p><span>Password, PIN, Fingerprint</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Email & accounts</p><span>1 account</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`,
+  update:`<div class="set-page-title">Windows Update</div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p style="color:#107c10;">✓ You're up to date</p><span>Last checked: Today at 9:41 AM</span></div><button class="exp-tb-btn" style="padding:6px 16px;color:var(--accent);border-color:var(--accent);">Check for updates</button></div>
+    </div>
+    <div class="set-card">
+      <div class="set-row"><div class="set-row-info"><p>Update history</p><span>View recent updates</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Advanced options</p><span>Delivery optimisation, optional updates</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+      <div class="set-row"><div class="set-row-info"><p>Windows Insider Programme</p><span>Not enrolled</span></div><span style="color:var(--text-muted);font-size:12px;">›</span></div>
+    </div>`
+};
+function setPage(key,el){
+  document.querySelectorAll('.set-nav-item').forEach(i=>i.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('settings-main').innerHTML=setPages[key]||setPages.system;
+}
+setPage('system',document.querySelector('.set-nav-item.active'));
+
+// ── FAKE CPU/MEM ──
+function animateStats(){
+  const cpu=15+Math.random()*50;
+  const mem=48+Math.random()*15;
+  document.getElementById('cpu-bar').style.width=cpu+'%';
+  document.getElementById('cpu-val').textContent=Math.round(cpu)+'%';
+  document.getElementById('mem-bar').style.width=mem+'%';
+  document.getElementById('mem-val').textContent=Math.round(mem)+'%';
+}
+setInterval(animateStats,2000);
+
+// ── SHOW DESKTOP ──
+function showDesktop(){
+  document.querySelectorAll('.win').forEach(w=>w.style.display='none');
+}
+
+// Open windows by default to show demo
+setTimeout(()=>{openWindow('explorer');},300);
+setTimeout(()=>{openWindow('browser');},400);
+</script>
+</body>
+</html>
